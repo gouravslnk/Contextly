@@ -22,9 +22,9 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: QDRANT_URL
-        sync: false
+        value: ""
       - key: QDRANT_API_KEY
-        sync: false
+        value: ""
       - key: QDRANT_COLLECTION
         value: contextly_chunks
       - key: S3_ENDPOINT_URL

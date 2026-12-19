@@ -49,7 +49,11 @@ def health():
         "embedding_provider": embed_label,
         "embedding_model": EMBED_MODEL,
         "database": "postgresql" if DATABASE_URL.startswith("postgresql") else "sqlite",
-        "vector_storage": "qdrant-server" if QDRANT_URL else "qdrant-embedded",
+        "vector_storage": (
+            "qdrant-server"
+            if QDRANT_URL
+            else ("postgres-pgvector" if DATABASE_URL.startswith("postgresql") else "qdrant-embedded")
+        ),
         "worker_queue": "celery-redis" if REDIS_URL else "background-tasks",
         "object_storage": "s3" if S3_BUCKET else "local",
     }

@@ -13,6 +13,12 @@ from qdrant_client import QdrantClient, models
 
 from ..core.config import COLLECTION, DATA, QDRANT_API_KEY, QDRANT_URL
 from ..services.llm_provider import get_embedding_provider
+from .pgvector_store import (
+    delete_document_vectors_pg,
+    query_vectors_pg,
+    upsert_documents_pg,
+    use_postgres_vectors,
+)
 
 _store_lock = threading.RLock()
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9_]{2,}")
@@ -97,6 +103,9 @@ def tenant_filter(
 def upsert_documents(docs: list[Document], batch_size: int = 32) -> None:
     if not docs:
         return
+    if use_postgres_vectors():
+        upsert_documents_pg(docs, batch_size=batch_size)
+        return
     client, _ = ensure_collection()
     emb, _, _ = get_embedding_provider()
     for start in range(0, len(docs), batch_size):
@@ -137,6 +146,9 @@ def upsert_documents(docs: list[Document], batch_size: int = 32) -> None:
 
 
 def delete_document_vectors(*, user_id: str, document_id: str) -> None:
+    if use_postgres_vectors():
+        delete_document_vectors_pg(user_id=user_id, document_id=document_id)
+        return
     with _store_lock:
         client = qdrant_client()
         if not client.collection_exists(COLLECTION):
@@ -167,6 +179,16 @@ def query_vectors(
     file_types: list[str] | None = None,
 ) -> list[tuple[Document, float]]:
     """Run semantic (dense), exact (sparse), or hybrid (RRF) search with mandatory tenant filter."""
+    if use_postgres_vectors():
+        return query_vectors_pg(
+            query,
+            user_id=user_id,
+            mode=mode,
+            k=k,
+            collection_id=collection_id,
+            document_ids=document_ids,
+            file_types=file_types,
+        )
     client, _ = ensure_collection()
     emb, _, _ = get_embedding_provider()
     q_filter = tenant_filter(

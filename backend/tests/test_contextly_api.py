@@ -321,4 +321,19 @@ def test_cloud_config_helpers_and_root_status():
     assert root_res.json()["status"] == "ok"
 
 
+def test_pgvector_rrf_and_backend_dispatch():
+    from app.rag.pgvector_store import _vector_literal, rrf_fuse, use_postgres_vectors
+
+    # Offline SQLite test suite stays on embedded Qdrant unless PostgreSQL + no QDRANT_URL
+    assert use_postgres_vectors() is False
+    assert _vector_literal([0.5, -0.25]) == "[0.50000000,-0.25000000]"
+
+    d1 = Document(page_content="First chunk", metadata={"document_id": "d1"})
+    d2 = Document(page_content="Second chunk", metadata={"document_id": "d2"})
+    fused = rrf_fuse([("c1", d1), ("c2", d2)], [("c2", d2), ("c1", d1)], k=2)
+    assert len(fused) == 2
+    assert fused[0][1] == fused[1][1]
+
+
+
 
