@@ -3,11 +3,14 @@ import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy.orm import Session
 
-from app.core.rate_limit import rate_limit
+from ..core.rate_limit import rate_limit
 
 _COOKIE_SECURE = os.getenv("COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
-from sqlalchemy.orm import Session
+_COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()
+if _COOKIE_SAMESITE not in {"lax", "strict", "none"}:
+    _COOKIE_SAMESITE = "lax"
 
 from ..core.security import (
     create_access_token,
@@ -71,7 +74,7 @@ def register(body: RegisterIn, response: Response, db: Annotated[Session, Depend
         "contextly_token",
         token,
         httponly=True,
-        samesite="lax",
+        samesite=_COOKIE_SAMESITE,
         secure=_COOKIE_SECURE,
         max_age=7 * 86400,
     )
@@ -90,7 +93,7 @@ def login(body: LoginIn, response: Response, db: Annotated[Session, Depends(get_
         "contextly_token",
         token,
         httponly=True,
-        samesite="lax",
+        samesite=_COOKIE_SAMESITE,
         secure=_COOKIE_SECURE,
         max_age=7 * 86400,
     )
@@ -99,7 +102,7 @@ def login(body: LoginIn, response: Response, db: Annotated[Session, Depends(get_
 
 @router.post("/logout")
 def logout(response: Response):
-    response.delete_cookie("contextly_token")
+    response.delete_cookie("contextly_token", samesite=_COOKIE_SAMESITE, secure=_COOKIE_SECURE)
     return {"ok": True}
 
 

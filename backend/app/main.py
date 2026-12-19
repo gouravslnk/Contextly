@@ -3,12 +3,13 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .api import analytics, auth, chat, collections, documents, insights, search, study
-from .core.config import CORS_ORIGINS
+from .core.config import BACKEND_DIR, CORS_ORIGINS, SERVE_FRONTEND
 from .core.diagnostics import RUN_ID, error_details, log_event
 from .db.session import init_db
 
@@ -79,3 +80,24 @@ for router in (
     analytics.router,
 ):
     app.include_router(router)
+
+
+_FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
+if SERVE_FRONTEND and _FRONTEND_DIST.is_dir():
+    _assets = _FRONTEND_DIST / "assets"
+    if _assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path == "api":
+            raise HTTPException(status_code=404, detail="API endpoint not found.")
+        candidate = (_FRONTEND_DIST / full_path).resolve()
+        dist_root = _FRONTEND_DIST.resolve()
+        if full_path and candidate.is_relative_to(dist_root) and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_FRONTEND_DIST / "index.html"))
+else:
+    @app.get("/", include_in_schema=False)
+    def root_status():
+        return {"service": "Contextly API", "status": "ok", "health": "/api/health"}

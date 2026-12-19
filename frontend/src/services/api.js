@@ -1,4 +1,9 @@
 const TOKEN_KEY = "contextly_access_token";
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+export function apiUrl(path) {
+  return path.startsWith("http") ? path : `${API_BASE}${path}`;
+}
 
 export function getToken() {
   try {
@@ -25,7 +30,7 @@ async function apiFetch(url, options = {}) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(url, { ...options, headers, credentials: "include" });
+  const res = await fetch(apiUrl(url), { ...options, headers, credentials: "include" });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -83,6 +88,31 @@ export const api = {
   retryDocument: (id) => apiFetch(`/api/documents/${id}/retry`, { method: "POST" }),
   deleteDocument: (id) => apiFetch(`/api/documents/${id}`, { method: "DELETE" }),
   getDocumentChunks: (id, page) => apiFetch(`/api/documents/${id}/chunks${page ? `?page=${page}` : ""}`),
+  openDocumentFile: async (id) => {
+    const token = getToken();
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const res = await fetch(apiUrl(`/api/documents/${id}/file`), { headers, credentials: "include" });
+    if (!res.ok) {
+      let detail = `Failed to open document (${res.status})`;
+      try {
+        const payload = await res.json();
+        detail = typeof payload.detail === "string" ? payload.detail : detail;
+      } catch {
+        /* ignore */
+      }
+      throw new Error(detail);
+    }
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = `document-${id}`;
+      a.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  },
 
   // Conversations & Chat
   getConversations: () => apiFetch("/api/conversations"),
@@ -97,7 +127,7 @@ export const api = {
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const res = await fetch("/api/chat", {
+    const res = await fetch(apiUrl("/api/chat"), {
       method: "POST",
       headers,
       body: JSON.stringify(payload),

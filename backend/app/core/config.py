@@ -52,11 +52,22 @@ RAG_RERANK_TOP_N = int(os.getenv("RAG_RERANK_TOP_N", "5"))
 RAG_CONTEXT_CHARACTERS = int(os.getenv("RAG_CONTEXT_CHARACTERS", "24000"))
 
 # Database: PostgreSQL in production/Docker, SQLite local fallback
-_DEFAULT_SQLITE = f"sqlite:///{(DATA / 'contextly.db').as_posix()}"
-DATABASE_URL = os.getenv("DATABASE_URL") or _DEFAULT_SQLITE
+def _normalize_database_url(raw: str | None) -> str:
+    url = (raw or "").strip()
+    if not url:
+        return f"sqlite:///{(DATA / 'contextly.db').as_posix()}"
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
 
-# Vector Store: Qdrant server URL or embedded local directory
+
+DATABASE_URL = _normalize_database_url(os.getenv("DATABASE_URL"))
+
+# Vector Store: Qdrant server/cloud URL or embedded local directory
 QDRANT_URL = os.getenv("QDRANT_URL", "").strip()
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "").strip()
 COLLECTION = os.getenv("QDRANT_COLLECTION", "contextly_chunks")
 
 # Background Worker: Redis + Celery or FastAPI BackgroundTasks fallback
@@ -89,7 +100,8 @@ JWT_ALGORITHM = "HS256"
 JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))
 
 CORS_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if origin.strip()
 ]
+SERVE_FRONTEND = os.getenv("SERVE_FRONTEND", "").lower() in {"1", "true", "yes"}

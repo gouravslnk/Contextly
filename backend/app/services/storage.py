@@ -53,10 +53,12 @@ class LocalStorageBackend(StorageBackend):
 class S3StorageBackend(StorageBackend):
     def __init__(self):
         import boto3
+        from botocore.config import Config
 
         kwargs = {"region_name": S3_REGION}
         if S3_ENDPOINT_URL:
             kwargs["endpoint_url"] = S3_ENDPOINT_URL
+            kwargs["config"] = Config(s3={"addressing_style": "path"})
         if S3_ACCESS_KEY and S3_SECRET_KEY:
             kwargs["aws_access_key_id"] = S3_ACCESS_KEY
             kwargs["aws_secret_access_key"] = S3_SECRET_KEY

@@ -309,3 +309,16 @@ def test_security_guardrails_ssrf_upload_idor_and_rate_limit():
     assert 429 in statuses
 
 
+def test_cloud_config_helpers_and_root_status():
+    from app.core.config import _normalize_database_url
+
+    assert _normalize_database_url("postgres://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert _normalize_database_url("postgresql://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+    assert _normalize_database_url("postgresql+psycopg://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert root_res.json()["status"] == "ok"
+
+
+

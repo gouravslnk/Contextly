@@ -11,7 +11,7 @@ from functools import lru_cache
 from langchain_core.documents import Document
 from qdrant_client import QdrantClient, models
 
-from ..core.config import COLLECTION, DATA, QDRANT_URL
+from ..core.config import COLLECTION, DATA, QDRANT_API_KEY, QDRANT_URL
 from ..services.llm_provider import get_embedding_provider
 
 _store_lock = threading.RLock()
@@ -42,10 +42,13 @@ def qdrant_client() -> QdrantClient:
         return _cached_client()
 
 
+_indexed_collections: set[str] = set()
+
+
 @lru_cache(maxsize=1)
 def _cached_client() -> QdrantClient:
     if QDRANT_URL:
-        return QdrantClient(url=QDRANT_URL)
+        return QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY or None)
     return QdrantClient(path=str(DATA / "qdrant"))
 
 
@@ -59,6 +62,17 @@ def ensure_collection() -> tuple[QdrantClient, int]:
                 vectors_config={"dense": models.VectorParams(size=dim, distance=models.Distance.COSINE)},
                 sparse_vectors_config={"sparse": models.SparseVectorParams()},
             )
+        if QDRANT_URL and COLLECTION not in _indexed_collections:
+            for field in ("user_id", "collection_id", "document_id", "file_type"):
+                try:
+                    client.create_payload_index(
+                        collection_name=COLLECTION,
+                        field_name=field,
+                        field_schema=models.PayloadSchemaType.KEYWORD,
+                    )
+                except Exception:
+                    pass
+            _indexed_collections.add(COLLECTION)
     return client, dim
 
 

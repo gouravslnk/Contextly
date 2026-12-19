@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, FileText, X } from "lucide-react";
 import { api } from "../../services/api";
@@ -6,12 +6,17 @@ import { Badge, Button } from "../ui/primitives";
 
 export function DocumentViewerModal({ documentId, title, targetPage, highlightQuote, onClose }) {
   const dialogRef = useRef(null);
+  const [fileError, setFileError] = useState("");
 
   useEffect(() => {
     const el = dialogRef.current;
     if (!el) return;
     if (documentId && !el.open) el.showModal();
     else if (!documentId && el.open) el.close();
+  }, [documentId]);
+
+  useEffect(() => {
+    setFileError("");
   }, [documentId]);
 
   const { data: chunks = [], isLoading } = useQuery({
@@ -44,15 +49,21 @@ export function DocumentViewerModal({ documentId, title, targetPage, highlightQu
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <a
-              href={`/api/documents/${documentId}/file`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                setFileError("");
+                try {
+                  await api.openDocumentFile(documentId);
+                } catch (err) {
+                  setFileError(err?.message || "Original file unavailable.");
+                }
+              }}
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               Original
-            </a>
+            </Button>
             <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close document preview" autoFocus>
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -60,6 +71,11 @@ export function DocumentViewerModal({ documentId, title, targetPage, highlightQu
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          {fileError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200">
+              {fileError}
+            </div>
+          )}
           {highlightQuote && (
             <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs dark:border-indigo-900 dark:bg-indigo-950/40">
               <span className="font-semibold text-indigo-700 dark:text-indigo-300">Cited quote: </span>
