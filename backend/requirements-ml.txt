@@ -1,0 +1,6 @@
+# Optional local embedding, cross-encoder reranking, OCR, and RAGAS evaluation packages.
+# Recommended in Docker (Python 3.12/3.13) or environments with PyTorch wheels.
+-r requirements.txt
+sentence-transformers>=6.3.0
+rapidocr-onnxruntime>=1.4.0
+ragas>=0.4.4

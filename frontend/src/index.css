@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    color-scheme: light;
+    --scrollbar-thumb: #64748b;
+    --scrollbar-track: #f1f5f9;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+    --scrollbar-thumb: #64748b;
+    --scrollbar-track: #0f172a;
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    * {
+      scrollbar-width: auto;
+    }
+
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 9999px;
+    }
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+}
+
+/* Native <dialog> navigation drawer & modal defaults */
+dialog.ctx-dialog {
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: min(44rem, 94vw);
+  max-height: 90dvh;
+}
+
+dialog.ctx-dialog::backdrop {
+  background: rgb(2 6 23 / 0.58);
+  backdrop-filter: blur(4px);
+}
